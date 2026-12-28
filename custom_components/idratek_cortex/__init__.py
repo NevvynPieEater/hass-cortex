@@ -49,7 +49,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: CortexConfigEntry) -> bo
     await coordinator.async_setup_buttons()
     entry.runtime_data = coordinator
 
-    dr.async_get(hass).async_get_or_create(
+    hub = dr.async_get(hass).async_get_or_create(
         config_entry_id=entry.entry_id,
         identifiers={(DOMAIN, f"{entry.entry_id}_hub")},
         name="Idratek Cortex",
@@ -57,6 +57,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: CortexConfigEntry) -> bo
         model="Cortex",
         configuration_url=client.base_url,
     )
+    coordinator.hub_device_id = hub.id
 
     webhook_id = entry.data.get(CONF_WEBHOOK_ID)
     if not webhook_id:

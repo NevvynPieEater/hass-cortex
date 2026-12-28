@@ -25,7 +25,9 @@ def entity_name(item: SupportedObject) -> str:
     return name[:1].upper() + name[1:]
 
 
-def room_device_info(entry_id: str, parent: str | None) -> DeviceInfo:
+def room_device_info(
+    entry_id: str, parent: str | None, hub_device_id: str
+) -> DeviceInfo:
     """Return the shared per-room device."""
     parent = parent or "Cortex"
     return DeviceInfo(
@@ -33,7 +35,7 @@ def room_device_info(entry_id: str, parent: str | None) -> DeviceInfo:
         name=parent,
         manufacturer="Idratek",
         model="Cortex group",
-        via_device=(DOMAIN, f"{entry_id}_hub"),
+        via_device_id=hub_device_id,
     )
 
 
@@ -64,7 +66,9 @@ class CortexEntity(CoordinatorEntity[CortexCoordinator]):
         # sensors of that room.
         own_device = item.obj.type in (TYPE_HOUSE, TYPE_ROOM, TYPE_ALL_LIGHT)
         parent = item.obj.name if own_device else item.obj.parent
-        self._attr_device_info = room_device_info(entry_id, parent)
+        self._attr_device_info = room_device_info(
+            entry_id, parent, coordinator.hub_device_id
+        )
 
     @property
     def values(self) -> dict[str, str]:

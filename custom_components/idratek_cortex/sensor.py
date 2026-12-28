@@ -35,6 +35,12 @@ class SensorSpec:
     precision: int | None = None
     enabled_default: bool = True
     first: bool = False  # first entity of an object keeps the plain unique id
+    # Lower readings are Cortex's "no valid reading" markers, not measurements.
+    minimum: float | None = None
+
+
+# Cortex reports -1000 when a temperature sensor has no reading.
+MIN_TEMPERATURE = -100.0
 
 
 SPECS: dict[str, tuple[SensorSpec, ...]] = {
@@ -46,10 +52,13 @@ SPECS: dict[str, tuple[SensorSpec, ...]] = {
             UnitOfTemperature.CELSIUS,
             1,
             first=True,
+            minimum=MIN_TEMPERATURE,
         ),
     ),
     TYPE_HUMIDITY: (
-        SensorSpec("state", None, SensorDeviceClass.HUMIDITY, PERCENTAGE, 0, first=True),
+        SensorSpec(
+            "state", None, SensorDeviceClass.HUMIDITY, PERCENTAGE, 0, first=True, minimum=0
+        ),
         SensorSpec(
             "dewpoint",
             "Dew point",
@@ -57,10 +66,11 @@ SPECS: dict[str, tuple[SensorSpec, ...]] = {
             UnitOfTemperature.CELSIUS,
             1,
             enabled_default=False,
+            minimum=MIN_TEMPERATURE,
         ),
     ),
     # Unit/scale of the Cortex light level has not been confirmed: shown raw.
-    TYPE_LIGHT_LEVEL: (SensorSpec("state", None, None, None, 1, first=True),),
+    TYPE_LIGHT_LEVEL: (SensorSpec("state", None, None, None, 1, first=True, minimum=0),),
     TYPE_HVAC: (
         SensorSpec(
             "heating_setpoint",
@@ -68,6 +78,7 @@ SPECS: dict[str, tuple[SensorSpec, ...]] = {
             SensorDeviceClass.TEMPERATURE,
             UnitOfTemperature.CELSIUS,
             1,
+            minimum=MIN_TEMPERATURE,
         ),
         SensorSpec(
             "cooling_setpoint",
@@ -75,6 +86,7 @@ SPECS: dict[str, tuple[SensorSpec, ...]] = {
             SensorDeviceClass.TEMPERATURE,
             UnitOfTemperature.CELSIUS,
             1,
+            minimum=MIN_TEMPERATURE,
         ),
     ),
 }
@@ -103,6 +115,7 @@ class CortexSensor(CortexEntity, SensorEntity):
         """Initialise."""
         super().__init__(coordinator, item, None if spec.first else spec.role)
         self._role = spec.role
+        self._minimum = spec.minimum
         if spec.name:
             self._attr_name = f"{self._attr_name} {spec.name}"
         self._attr_device_class = spec.device_class
@@ -113,5 +126,8 @@ class CortexSensor(CortexEntity, SensorEntity):
 
     @property
     def native_value(self) -> float | None:
-        """Return the reading."""
-        return to_float(self.value)
+        """Return the reading, or None (unknown) when Cortex has no valid one."""
+        value = to_float(self.value)
+        if value is not None and self._minimum is not None and value < self._minimum:
+            return None
+        return value

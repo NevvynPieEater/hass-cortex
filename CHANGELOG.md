@@ -3,6 +3,16 @@
 All notable changes to this project are listed here. Versions below 1.0 are
 still being checked against live systems.
 
+## 0.6.1
+
+### Fixed
+- Temperature, dew point and set-point sensors now show `unknown` instead of -1000 when Cortex
+  has no valid reading. Light level and humidity do the same for negative values.
+- Devices are linked to the hub with `via_device_id`, replacing the deprecated `via_device`.
+
+### Changed
+- Home Assistant 2026.8.0 or newer is now required.
+
 ## 0.6.0
 
 ### Added

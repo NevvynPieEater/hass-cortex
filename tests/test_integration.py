@@ -168,8 +168,14 @@ async def test_friendly_names_and_devices(hass: HomeAssistant, cortex) -> None:
     assert outside.attributes["friendly_name"] == "Outside Front Floodlight"
 
     devices = dr.async_get(hass)
-    assert devices.async_get_device({(DOMAIN, f"{entry.entry_id}_hub")}) is not None
-    kitchen = devices.async_get_device({(DOMAIN, f"{entry.entry_id}_room_kitchen")})
+    hub = devices.async_get_device_by_identifier(
+        (DOMAIN, f"{entry.entry_id}_hub"), entry.entry_id
+    )
+    assert hub is not None
+    kitchen = devices.async_get_device_by_identifier(
+        (DOMAIN, f"{entry.entry_id}_room_kitchen"), entry.entry_id
+    )
+    assert kitchen is not None and kitchen.via_device_id == hub.id
     assert kitchen is not None and kitchen.manufacturer == "Idratek"
 
 
@@ -230,6 +236,24 @@ async def test_temperature_sensors(hass: HomeAssistant, cortex) -> None:
     # one of the sensors that were refused before the user was given access
     outdoors = hass.states.get(entity_id_for(hass, entry, "855", "sensor"))
     assert float(outdoors.state) == pytest.approx(9.8, abs=0.05)
+
+
+@pytest.mark.parametrize(
+    ("object_id", "role", "raw", "expected"),
+    [
+        ("82", "state", "-1000", "unknown"),
+        ("82", "state", "-5.5", "-5.5"),
+        ("88", "state", "-1", "unknown"),
+        ("88", "state", "0", "0.0"),
+    ],
+)
+async def test_invalid_readings_are_unknown(
+    hass: HomeAssistant, cortex, object_id, role, raw, expected
+) -> None:
+    entry = await setup_entry(hass, cortex)
+    entry.runtime_data.async_push(object_id, role, raw)
+    await hass.async_block_till_done()
+    assert hass.states.get(entity_id_for(hass, entry, object_id, "sensor")).state == expected
 
 
 async def test_temperature_refused_is_skipped(hass: HomeAssistant, cortex) -> None:

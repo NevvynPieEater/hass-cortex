@@ -24,7 +24,9 @@ async def async_setup_entry(
     if buttons is None:
         return
     async_add_entities(
-        CortexButtonEvent(buttons, coordinator.objects[obj_id], number, ports)
+        CortexButtonEvent(
+            buttons, coordinator.objects[obj_id], number, ports, coordinator.hub_device_id
+        )
         for obj_id, panel in coordinator.buttons.items()
         for number, ports in panel.items()
     )
@@ -35,7 +37,14 @@ class CortexButtonEvent(CoordinatorEntity[ButtonCoordinator], EventEntity):
 
     _attr_has_entity_name = True
 
-    def __init__(self, coordinator: ButtonCoordinator, obj, number: int, ports: dict[str, str]) -> None:
+    def __init__(
+        self,
+        coordinator: ButtonCoordinator,
+        obj,
+        number: int,
+        ports: dict[str, str],
+        hub_device_id: str,
+    ) -> None:
         """Initialise."""
         super().__init__(coordinator)
         self._object_id = obj.id
@@ -44,7 +53,9 @@ class CortexButtonEvent(CoordinatorEntity[ButtonCoordinator], EventEntity):
         entry_id = coordinator.config_entry.entry_id
         self._attr_unique_id = f"{entry_id}_{obj.id}_button_{number}"
         self._attr_name = f"{entity_name(SupportedObject(obj, {}))} {number}"
-        self._attr_device_info = room_device_info(entry_id, obj.parent)
+        self._attr_device_info = room_device_info(
+            entry_id, obj.parent, hub_device_id
+        )
 
     @callback
     def _handle_coordinator_update(self) -> None:

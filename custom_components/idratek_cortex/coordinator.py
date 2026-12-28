@@ -71,6 +71,7 @@ class CortexCoordinator(DataUpdateCoordinator[CortexData]):
             update_interval=timedelta(seconds=interval),
         )
         self.client = client
+        self.hub_device_id = ""  # set once the hub device is registered
         self.objects: dict[str, CortexObject] = {}
         self.supported: dict[str, SupportedObject] = {}
         self.skipped: dict[str, str] = {}  # object id -> reason
